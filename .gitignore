@@ -1,9 +1,10 @@
 __pycache__/
 *.pyc
-/code/results/*.npz
-/code/results/*.png
-/code/results/*.pdf
-/code/results/*.mp4
-/paper/submission/
 .venv/
 .ipynb_checkpoints/
+/paper/submission/
+
+# Large simulation data, figures and the movie are rebuilt by the scripts.
+# The small .csv and .json tables in output_data/ stay tracked.
+/code/*/output_data/*.npz
+/code/*/output_figures/

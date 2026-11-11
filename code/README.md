@@ -1,62 +1,65 @@
-# Vibrating string and membrane: code
+# Code
 
-Three sections, each with its own README.
+Every figure, table and the movie of the paper and its supplement come from the numbered stages below. Run the stages in order, and the scripts inside each stage in the order of their numbers. Each stage holds `code/` (numbered scripts), `output_data/` (data and tables) and `output_figures/` (figures and the movie), and has its own README.
 
-| Folder | Purpose |
-|---|---|
-| `forcing/` | Forced, damped string and 2D membrane with an adjustable tension gradient. This is where node transport is engineered: drive strategies, tension schedules, and the diagnostics that say whether the nodes moved smoothly. |
-| `particles/` | Grains on the vibrating string and membrane. Uses the `forcing/` solvers for the surface, so a tension sweep moves the nodes under the grains. |
-| `matlab_ports/` | Python ports of the original MATLAB bead-on-string scripts, kept as the reference set. Not used by the two folders above. |
-| `tests/` | `run_checks.py`: quick regression checks for all three sections. |
-| `results/` | Figures (`.png`) and data (`.npz`) written by the run scripts. |
+| Step | Folder | Purpose | Paper |
+| --- | --- | --- | --- |
+| 00 | [`00_models`](00_models/) | Shared solvers, drives and grain model; regression checks; Bessel check | model section |
+| 01 | [`01_string_drives`](01_string_drives/) | Keep one mode of the string while the tension slope sweeps | Figs. 1-4, S1-S4; Tables 1-3, S1 |
+| 02 | [`02_standing_wave_grains`](02_standing_wave_grains/) | Where grains settle on a fixed standing wave | Figs. 5, S9 |
+| 03 | [`03_string_grains`](03_string_grains/) | Grains on the string through one tension sweep | Fig. S5; Tables 4, S2 |
+| 04 | [`04_string_ratchet`](04_string_ratchet/) | Ratchet transport on the string, mode 5, mode 11 and modes 5-19 | Figs. 6, 7, S6-S8; Tables 5, S3 |
+| 05 | [`05_membrane_conveyor`](05_membrane_conveyor/) | Self-regulating conveyor on the membrane and its reduced model | Figs. 8-10; Tables 6-7; Movie S1 |
 
-## Reproducing the paper
+## Start here
 
-`reproduce/README.md` maps every figure, table and the conveyor movie of the paper to the commands that make them. In short:
+Set up the environment as in the [repository README](../README.md#setup). Then, from this folder:
 
-    python reproduce/run_simulations.py      # data, slow
-    python reproduce/make_figures.py --movie  # figures and movie from the data
+```sh
+python 00_models/code/00_run_checks.py     # about 30 s
+python run_all.py --list                   # every step, its command and what it feeds
+python run_all.py                          # every step in order (about two days on 2 cores)
+```
 
-## Setup
+`run_all.py` runs one numbered script after the next. Useful options:
 
-Follow the [virtual environment setup](../README.md#setup) in the repository README, then run the commands below from this folder.
+```sh
+python run_all.py --stage 02 04            # only these stages
+python run_all.py --figures                # only the figure and table steps, from saved data
+python run_all.py --skip-existing          # skip steps whose first output already exists
+python run_all.py --figures --collect ../../paper/submission/Figures   # copy figures under their paper names
+```
 
-## Run
+Every script also runs on its own. Each starts with a header that says what it does, how to call it, what it reads and what it writes. Every script takes `--help`.
 
-From this folder (add `--model membrane` for the membrane):
+## Where each paper figure is written
 
-    python forcing/run_sweep.py                  # PLL against baseline, ~1 min
-    python forcing/run_sweep.py --legacy         # the approaches that fail
-    python forcing/run_amplitude.py              # holding the amplitude
-    python forcing/run_rate_scan.py              # how fast the sweep can go
-    python particles/run_grains.py               # grains through a sweep, ~2 min
-    python particles/run_grain_rate_scan.py      # grains against sweep rate
-    python tests/run_checks.py                   # ~2 min
+| Paper | File |
+| --- | --- |
+| Fig. 1, 2 | `01_string_drives/output_figures/fig_drives_mode5`, `fig_snapshots_mode5` |
+| Fig. 3, 4 | `01_string_drives/output_figures/fig_loop_mode5`, `fig_rate_mode5` |
+| Fig. 5 | `02_standing_wave_grains/output_figures/Fig5` |
+| Fig. 6 | `04_string_ratchet/output_figures/fig_ratchet_conveyor_mode5_g3k` |
+| Fig. 7 | `04_string_ratchet/output_figures/Fig7` |
+| Fig. 8 | `05_membrane_conveyor/output_figures/fig_conveyor_snapshots` |
+| Fig. 9, 10 | `05_membrane_conveyor/output_figures/Fig9`, `Fig10` |
+| Fig. S1-S4 | `01_string_drives/output_figures/fig_drives_mode3`, `fig_snapshots_mode3`, `fig_drives_mode7`, `fig_snapshots_mode7` |
+| Fig. S5 | `03_string_grains/output_figures/fig_string_grains` |
+| Fig. S6, S7 | `04_string_ratchet/output_figures/fig_ratchet_conveyor_mode11`, `fig_ratchet_mechanism_mode11` |
+| Fig. S8 | `04_string_ratchet/output_figures/fig_conveyor_modes` |
+| Fig. S9 | `02_standing_wave_grains/output_figures/fig_accel_raw` |
+| Movie S1 | `05_membrane_conveyor/output_figures/adjustable_conveyor_ret_d6.mp4` |
 
-Every run script takes `--help`. Add `--show` to open the figure as well as
-saving it.
+## Conventions
 
-## Shared conventions
+* Tension `T(x) = a (x - L/2) + b`, with `|a| < 2b/L`. The slope `a` is swept. `b = 1` and `L = 10`, as in the thesis.
+* Units are the non-dimensional units of the thesis (unit density), except in `02_standing_wave_grains`, which uses SI units.
+* Resonant frequencies and mode shapes come from the eigenmodes of the discrete operator that is integrated, so the drive sits on the resonance of the grid in use.
+* Time stepping is fourth-order Runge-Kutta.
+* Grain runs are seeded (`--seed`, default 0), so a rerun on the same machine gives the same data. Compiled (numba) code and other library versions can change the last digits of chaotic grain paths. The statistics in the paper do not depend on this.
 
-* Tension `T(x) = a * (x - L/2) + b`, with `|a| < 2b/L`. `a` is the slope
-  that gets swept; `b = 1`, `L = 10` as in the thesis.
-* Units are the thesis's non-dimensional ones (unit density).
-* Resonant frequencies and mode shapes come from the eigenmodes of the
-  discrete operator that is actually integrated, so the drive is exactly on
-  resonance for the grid in use.
-* Time stepping is 4th-order Runge-Kutta.
+## Version control
 
-## Where things stand
+The small `.csv` and `.json` files in `output_data/` hold the numbers behind the tables and stay in the repository. The large `.npz` files, the figures and the movie stay local (see `../.gitignore`); the scripts rebuild them.
 
-* **Working drive:** a phase-locked loop keeps the mode through a tension
-  sweep with no table of the resonance, on the string and the membrane. The
-  table-lookup drive is kept as the baseline.
-* **Amplitude:** a feed-forward gain holds the peak displacement within 1%;
-  the loop's own amplitude control holds it within about 3% with no table.
-* **Sweep rate:** limited by the wave travel time, not the damping. Up to
-  `da/dt` of about `1e-3` the mode stays above 99.8% pure.
-* **Grains:** with some roughness they gather at the nodes and are carried
-  along when the nodes move slowly (`1e-4`), trailing by the half-width of
-  the quiet zone; about half stay with their node. On the membrane more are
-  lost, to the quiet bands along the edges.
-* Details are in `forcing/README.md` and `particles/README.md`.
+Tested with Python 3.13, numpy 2.5, scipy 1.18, matplotlib 3.11 and numba 0.68.
