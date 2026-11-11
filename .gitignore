@@ -1,7 +1,9 @@
 __pycache__/
 *.pyc
-results/*.npz
-results/*.png
-results/*.pdf
-results/*.mp4
+/code/results/*.npz
+/code/results/*.png
+/code/results/*.pdf
+/code/results/*.mp4
+/paper/submission/
+.venv/
 .ipynb_checkpoints/

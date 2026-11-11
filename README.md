@@ -1,63 +1,33 @@
-# Vibrating string and membrane: code
+# Particle transport by means of a vibrating string and membrane under variable tension
 
-Three sections, each with its own README.
-
-| Folder | Purpose |
-|---|---|
-| `forcing/` | Forced, damped string and 2D membrane with an adjustable tension gradient. This is where node transport is engineered: drive strategies, tension schedules, and the diagnostics that say whether the nodes moved smoothly. |
-| `particles/` | Grains on the vibrating string and membrane. Uses the `forcing/` solvers for the surface, so a tension sweep moves the nodes under the grains. |
-| `matlab_ports/` | Python ports of the original MATLAB bead-on-string scripts, kept as the reference set. Not used by the two folders above. |
-| `tests/` | `run_checks.py`: quick regression checks for all three sections. |
-| `results/` | Figures (`.png`) and data (`.npz`) written by the run scripts. |
-
-## Reproducing the paper
-
-`reproduce/README.md` maps every figure, table and the conveyor movie of the paper to the commands that make them. In short:
-
-    python reproduce/run_simulations.py      # data, slow
-    python reproduce/make_figures.py --movie  # figures and movie from the data
+| Path | Contents |
+| --- | --- |
+| [`code/`](code/) | Simulation and analysis code, regression checks, and tabular results |
+| [`literature/`](literature/) | Supporting references, including the master's thesis |
+| [`notebooks/`](notebooks/) | [Maxwell (1861) notebook](notebooks/maxwell_1861_updated.ipynb) |
 
 ## Setup
 
-    pip install -r requirements.txt        # numpy, scipy, matplotlib
+From the repository root, using Python 3.13:
 
-## Run
+```sh
+python -m venv .venv
+```
 
-From this folder (add `--model membrane` for the membrane):
+Activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell
+or `source .venv/bin/activate` on macOS or Linux. Then install the dependencies
+and run the regression checks:
 
-    python forcing/run_sweep.py                  # PLL against baseline, ~1 min
-    python forcing/run_sweep.py --legacy         # the approaches that fail
-    python forcing/run_amplitude.py              # holding the amplitude
-    python forcing/run_rate_scan.py              # how fast the sweep can go
-    python particles/run_grains.py               # grains through a sweep, ~2 min
-    python particles/run_grain_rate_scan.py      # grains against sweep rate
-    python tests/run_checks.py                   # ~2 min
+```sh
+python -m pip install -r code/requirements.txt
+cd code
+python tests/run_checks.py
+```
 
-Every run script takes `--help`. Add `--show` to open the figure as well as
-saving it.
+See the [reproduction guide](code/reproduce/README.md) for the commands to
+generate simulation arrays, figures, and movies. Movie rendering requires
+FFmpeg on the PATH.
 
-## Shared conventions
-
-* Tension `T(x) = a * (x - L/2) + b`, with `|a| < 2b/L`. `a` is the slope
-  that gets swept; `b = 1`, `L = 10` as in the thesis.
-* Units are the thesis's non-dimensional ones (unit density).
-* Resonant frequencies and mode shapes come from the eigenmodes of the
-  discrete operator that is actually integrated, so the drive is exactly on
-  resonance for the grid in use.
-* Time stepping is 4th-order Runge-Kutta.
-
-## Where things stand
-
-* **Working drive:** a phase-locked loop keeps the mode through a tension
-  sweep with no table of the resonance, on the string and the membrane. The
-  table-lookup drive is kept as the baseline.
-* **Amplitude:** a feed-forward gain holds the peak displacement within 1%;
-  the loop's own amplitude control holds it within about 3% with no table.
-* **Sweep rate:** limited by the wave travel time, not the damping. Up to
-  `da/dt` of about `1e-3` the mode stays above 99.8% pure.
-* **Grains:** with some roughness they gather at the nodes and are carried
-  along when the nodes move slowly (`1e-4`), trailing by the half-width of
-  the quiet zone; about half stay with their node. On the membrane more are
-  lost, to the quiet bands along the edges.
-* Details are in `forcing/README.md` and `particles/README.md`. The paper
-  draft is in `../paper/`.
+To run the notebook in JupyterLab, install it with
+`python -m pip install jupyterlab` in the same environment, then launch
+`jupyter lab` from the repository root.
